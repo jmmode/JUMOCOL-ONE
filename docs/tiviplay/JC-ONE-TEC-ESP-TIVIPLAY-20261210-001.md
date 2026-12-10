@@ -1,6 +1,6 @@
 ---
 document_id: JC-ONE-TEC-ESP-TIVIPLAY-20261210-001
-version: "0.1"
+version: "0.2"
 date: "2026-12-10"
 status: "APROBADO · DIRECCIÓN GENERAL"
 approval_date: "2026-12-10"
@@ -128,3 +128,46 @@ El panel es evidencia del estado técnico real, CONTROL del acto operativo y Bas
 **Pruebas mínimas sin escrituras:** mapear el período y sus encabezados; pago nuevo por cada método; anticipado con ancla; plan con bono y tarifa de diferente duración; transferencia COP/CAD; homónimo con adicional; evento duplicado y ejecución simultánea; reintento después de que solo un destino cambió (en fixture o sandbox); recarga por cobertura previa y restauración de vencimiento documentado. Casos pendientes no pueden producir escrituras en Base, Pagos o panel. Entregar conteos, diferencias, evidencia depurada y la siguiente intervención mínima para aprobación.
 
 **Salida del agente:** versión de cada fuente, período, esquema resuelto, excepciones clasificadas, resultado por destino, prueba de cero escrituras, y recomendación concreta. Si falta una fuente o una regla necesaria, declarar el bloqueo por dato. No trasladar credenciales o registros reales a GitHub. La aprobación de este documento autoriza únicamente su publicación; no autoriza cambios operativos.
+
+## 6. Procedimiento manual de conciliación — noviembre 2026
+
+**Revisión 0.2 · 2026-12-10 · Dirección General:** procedimiento aprobado para preparar la conciliación directamente en Google Sheets, independiente de n8n. Esta revisión documenta el flujo; la orden de intervención en Sheets se gestiona por separado. No cambia S0, RF-CICLO-001 ni las autorizaciones de publicación de n8n. El alcance de esta intervención es exclusivamente la cartera de noviembre; BASE GENERAL y las fuentes son referencias de solo lectura. No habilita escrituras en otros destinos.
+
+### 6.1 Alcance y orden
+
+Libro: `GESTION_DIA_PAGOS_2026_TIVIPLAY`. Procesar todas las filas con movimiento de cada fuente en microtareas secuenciales; terminar y verificar un método antes del siguiente.
+
+| Orden | Origen | Fecha real | Importe/moneda | Confirmación |
+|---|---|---|---|---|
+| 1 | ZELLE (NOV) | D | C / USD | H |
+| 2 | PAYPAL (NOV) | G | F neto recibido; validar moneda | M |
+| 3 | TRANSF (NOV) | G | C COP, D USD o E CAD; validar moneda original | K |
+
+Columnas históricamente observadas: confirmar encabezados, filas de cabecera, fórmulas, protecciones y localizadores en el libro vivo antes de utilizarlas. Destino único: `PAGOS NOVIEMBRE 2026`. No usar una fila histórica de ejemplo como localizador actual.
+
+### 6.2 Algoritmo por movimiento
+
+1. Leer la fila de origen y su confirmación actual. `CONFIRMADO JM` en la fuente autorizada es la confirmación operativa suficiente para iniciar la aplicación; no repetir la auditoría bancaria, exigir un nuevo comprobante general ni bloquear por campos auxiliares vacíos si los datos operativos necesarios existen y son coherentes. No marcar confirmaciones nuevas. La auditoría del ingreso efectivo corresponde al proceso financiero de cierre.
+2. Resolver referencia estable de evento, beneficiario único, cuenta y período. Contrastar referencia de pago, correo, cliente, usuario, panel, TC e ID cuando existan; nombre del pagador o número de fila aislado no bastan. Verificar asignación si un pago cubre varias cuentas. Si falta referencia estable o equivalente persistente para distinguir el evento de otro, reportar el faltante; no inventarla.
+3. Leer la fila mensual y BASE GENERAL como referencia; contrastar historial y movimientos del mismo beneficiario en los tres métodos. Validar fecha real, importe, moneda, plan y duración/beneficios autorizados. PayPal: neto recibido, sin descontar comisión dos veces. No convertir monedas, deducir meses por importe ambiguo ni asumir que fecha de recepción determina período contractual.
+4. Determinar si el evento ya está aplicado en cada destino mediante evidencia de evento, cuenta y período. Si está acreditado en Base y falta en Pagos, conservar la fecha contractual ya acreditada y completar solo la parte mensual verificable. Si Pagos ya lo refleja correctamente, no reescribirlo, incluso si Base presenta un pendiente. No extender un ciclo desde una fecha ya ampliada por el mismo pago.
+5. Calcular según RF-CICLO-001: último pago = fecha real de recepción; próximo pago = ancla contractual anterior + meses calendario autorizados. Ejemplo ficticio: ancla 20/11, ingreso 15/11, 1 mes → último 15/11 y próximo 20/12. No usar EDATE sobre la fecha de ingreso por defecto. Pago tardío, reconexión, múltiples ciclos, cambio de plan, fin de mes sin convención probada o ancla no demostrada: escalar el dato o decisión específica. Si un pago posterior ya está registrado, preservar el estado más reciente y no retroceder fechas.
+6. Preparar diferencia celda por celda. En la cartera mensual se observaron Q (último pago), R (próximo pago), W (confirmación) y Y:AG (auxiliares); son candidatos a inspección, no una autorización para sobrescribirlos. Actualizar solo campos financieros de entrada editables, incluyendo confirmación/método/importe únicamente si existe encabezado y semántica inequívoca y procede el cambio. No escribir sobre fórmulas, celdas protegidas, referencias, campos técnicos o columnas sin significado probado. Si el valor depende de una fórmula o de Base, reportar la dependencia y no sustituir la fórmula por un valor; tampoco modificar el origen para forzar el resultado.
+7. Antes de cualquier escritura autorizada: releer identidad, valores y fórmulas, guardar evidencia privada de antes/después y clave del evento, comprobar que no hay otro escritor concurrente (incluido n8n) y que los datos no cambiaron. Escribir solo la diferencia mínima en la fila inequívoca; si cambió la fuente o el destino, reevaluar. Si no se puede asegurar exclusión de escrituras concurrentes, detener la escritura afectada.
+8. Releer el destino y verificar las fechas, campos esperados y fórmulas intactas; consultar Base en solo lectura para distinguir la paridad sin asumir sincronización automática. Repetir la evaluación del evento: el destino mensual debe resultar NO_OP. Si hay falla parcial o discrepancia, registrar exactamente qué quedó aplicado y qué falta; no reintentar sumando meses ni revertir a ciegas.
+
+### 6.3 Clasificación y entrega por microtarea
+
+| Estado operativo | Significado |
+|---|---|
+| YA_APLICADO_MENSUAL | Evento acreditado correctamente en Pagos; no escritura. No equivale por sí solo a ALREADY_APPLIED global. |
+| ELEGIBLE_MENSUAL | Confirmado, inequívoco, diferencia mensual comprobada y campos editables; requiere autorización de la intervención. |
+| ACTUALIZADO_MENSUAL | Diferencia escrita y releída correctamente; replay mensual NO_OP. |
+| PARTIAL_SYNC | Un destino refleja el evento y otro no; registrar por destino. No actualizar Base en esta intervención. |
+| PENDIENTE_CONFIRMACION | No consta CONFIRMADO JM; no aplicar. |
+| REQUIERE_REVISION | Identidad, evento, fecha, moneda, asignación, duración, período, ancla, duplicidad o estado previo sin resolver; indicar el faltante concreto. |
+| BLOQUEO_ESTRUCTURAL | Fórmula, protección, dependencia, concurrencia o esquema impide escribir sin exceder alcance. |
+
+Reportar por método: filas de movimientos examinadas, confirmados, no confirmados, ya aplicados, actualizados y verificados, elegibles sin escribir, excepciones y duplicados (sin contar un mismo evento dos veces); distinguir movimientos de cuentas y reconciliar conteos con estados terminales. Incluir resumen de importes por moneda sin sumar monedas distintas, y evidencia de cambios por campo en registro privado autorizado. Las categorías de paridad/duplicidad pueden ser atributos adicionales; no sumarlas dos veces al total. No publicar datos de clientes, IDs de transacción, enlaces privados ni comprobantes en GitHub.
+
+**Cierre de fase GitHub:** este procedimiento se incorpora al contrato existente sin sustituir la normativa anterior. No certifica lectura viva, conciliación, escrituras ni resultados de noviembre. Siguiente paso: lectura y verificación de ZELLE (NOV), PAYPAL (NOV), TRANSF (NOV), cartera mensual y referencias necesarias de Base; iniciar por Zelle conforme a la orden operativa de Dirección. No intervenir diciembre, paneles, controles técnicos, intranet ni n8n.
