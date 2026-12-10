@@ -1,6 +1,6 @@
 ---
 document_id: JC-ONE-TEC-ESP-TIVIPLAY-20261210-001
-version: "0.2"
+version: "0.3"
 date: "2026-12-10"
 status: "APROBADO · DIRECCIÓN GENERAL"
 approval_date: "2026-12-10"
@@ -14,7 +14,7 @@ execution_mode: read_only
 
 # TiviPlay Latino | Contrato de integración de pagos, cartera y servicio
 
-**Propósito.** Darle a un agente un punto de entrada para recuperar las reglas existentes y contrastarlas con Google Sheets, la intranet y n8n antes de automatizar. Esta especificación no reemplaza S0 ni RF-CICLO-001, no autoriza escrituras y no certifica un despliegue. Corte de revisión: noche del 9 de diciembre de 2026, hora de Bogotá.
+**Propósito.** Darle a un agente un punto de entrada para recuperar las reglas existentes y contrastarlas con Google Sheets, la intranet y n8n antes de automatizar. Esta especificación no reemplaza S0 ni RF-CICLO-001, no constituye autorización general de escrituras y no certifica un despliegue. La sección 7 registra la excepción operativa aprobada por Dirección el 10/12. Corte de revisión: noche del 9 de diciembre de 2026, hora de Bogotá.
 
 **Cómo leer la evidencia:** **Norma** = decisión respaldada por S0, RF-CICLO-001 o D-SRV-001; **observado** = pestaña, encabezado o fórmula revisados en el libro vivo; **piloto reportado** = evidencia recuperada del historial de trabajo, no ejecución de esta revisión; **propuesta** = control para validar, no comportamiento vigente.
 
@@ -108,7 +108,7 @@ El panel es evidencia del estado técnico real, CONTROL del acto operativo y Bas
 
 ## 4. Reglas que el agente debe respetar
 
-1. **RF-CICLO-001:** `F.ULTIMO PAGO = fecha real del ingreso confirmado`; `F. PRÓXIMO PAGO = sumar meses calendario autorizados al ancla contractual del ciclo anterior`. No adelantar el ancla por pago anticipado. Meses efectivos = plan + beneficio autorizado y explícito. Ejemplo ficticio: si vence el 20/12 y paga el 15/12 por un mes, último pago 15/12 y próximo pago 20/01. No alterar el vencimiento técnico. Si falta ancla confiable o hay pago tardío, múltiples períodos, fin de mes sin convención probada o reconexión, no improvisar.
+1. **RF-CICLO-001:** `F.ULTIMO PAGO = fecha real del ingreso confirmado`; `F. PRÓXIMO PAGO = sumar meses calendario autorizados al ancla contractual del ciclo anterior`. No adelantar el ancla por pago anticipado. Meses efectivos = plan + beneficio autorizado y explícito. Ejemplo ficticio: si vence el 20/12 y paga el 15/12 por un mes, último pago 15/12 y próximo pago 20/01. No alterar el vencimiento técnico. Aplicar la convención de día contractual original de RF-CICLO-001 v1.1; si falta el día original o ancla confiable, o hay pago tardío, múltiples períodos o reconexión, no improvisar.
 2. **S0 §7.1, caso A:** `CONFIRMADO JM` + enlace inequívoco y necesidad técnica permiten evaluar crédito nuevo. **Caso B / D-SRV-001:** para `TC=1`, identidad única, cobertura coherente con el plan/beneficios y próximo pago posterior a la fecha de crédito, se puede habilitar la recarga técnica de un período ya pagado sin exigir otro pago del mes. Si la evidencia se contradice, revisión. Bonificación o extensión excepcional requiere su soporte autorizado.
 3. **Tres estados separados:** ingreso confirmado, aplicación financiera en ambos destinos y renovación técnica comprobada. Clasificación del cobro y vigencia técnica no son equivalentes. Una fecha adelantada por sí sola no prueba que se aplicó un evento; comparar bitácora y ambos destinos.
 4. **Control de duplicados:** usar referencia estable de origen + cuenta beneficiaria + período, no número de fila. Para servicio, distinguir el período de recarga y comprobar CONTROL/panel. Registrar reserva, resultado por destino y relectura. Si ya existe evidencia completa, `ALREADY_APPLIED`; si solo un destino refleja el evento y el otro puede actualizarse sin riesgo, `PARTIAL_SYNC`; sin unicidad/evidencia, revisión. Antes de escribir en paralelo, probar exclusión efectiva de dos ejecuciones simultáneas y recuperación de falla entre destinos; los reintentos secuenciales no la demuestran.
@@ -171,3 +171,36 @@ Columnas históricamente observadas: confirmar encabezados, filas de cabecera, f
 Reportar por método: filas de movimientos examinadas, confirmados, no confirmados, ya aplicados, actualizados y verificados, elegibles sin escribir, excepciones y duplicados (sin contar un mismo evento dos veces); distinguir movimientos de cuentas y reconciliar conteos con estados terminales. Incluir resumen de importes por moneda sin sumar monedas distintas, y evidencia de cambios por campo en registro privado autorizado. Las categorías de paridad/duplicidad pueden ser atributos adicionales; no sumarlas dos veces al total. No publicar datos de clientes, IDs de transacción, enlaces privados ni comprobantes en GitHub.
 
 **Cierre de fase GitHub:** este procedimiento se incorpora al contrato existente sin sustituir la normativa anterior. No certifica lectura viva, conciliación, escrituras ni resultados de noviembre. Siguiente paso: lectura y verificación de ZELLE (NOV), PAYPAL (NOV), TRANSF (NOV), cartera mensual y referencias necesarias de Base; iniciar por Zelle conforme a la orden operativa de Dirección. No intervenir diciembre, paneles, controles técnicos, intranet ni n8n.
+
+## 7. Reparación controlada de fórmulas Zelle — orden aprobada 2026-12-10
+
+**Revisión 0.3 · Dirección General.** Complementa §6 mediante una excepción de escritura estrictamente delimitada. Diagnóstico operativo recibido: 110 confirmados por USD 6.194, 2 con fechas reflejadas por USD 80, 89 en revisión por USD 5.127 y 19 bloqueos estructurales por USD 987. No equivale a verificación independiente del libro vivo ni a cierre financiero. No repetir auditoría bancaria.
+
+### 7.1 Alcance de autorización
+
+1. Resumen de `ZELLE (NOV)`: únicamente fórmulas de agregación/confirmación que excluyen movimientos del corte, verificando 110 y USD 6.194.
+2. `PAGOS NOVIEMBRE 2026`: reparación mínima de fórmulas para cuatro movimientos piloto (localizadores del diagnóstico Z33, Z63, Z97 y Z84; resolver identidad y evento de nuevo antes de escribir). No replicar fórmulas a otras filas.
+3. RF-CICLO-001 v1.1: convención aprobada, día contractual original persistente, ajuste temporal al último día válido. Los dos candidatos de fin de mes fuera de los cuatro pilotos se calculan en solo lectura; no se escriben hasta orden adicional.
+4. Ninguna escritura en BASE GENERAL, otros métodos, otros períodos, registros de origen de movimientos, paneles, n8n, catálogos ni estructura del libro. No modificar fórmulas fuera del alcance definido. Si una dependencia externa requiere cambio, reportar el bloqueo. Las aprobaciones de esta sección no habilitan despliegue masivo ni reabren los casos comerciales.
+
+### 7.2 MT-01 — resumen del método
+
+Diagnóstico: fórmulas de totales por origen y conteos/confirmaciones incluyen solo filas 2–85 y omiten 26 movimientos por USD 1.140. Releer encabezados, fórmulas y límites reales del bloque de movimientos. El corte reportado es filas 2–111; excluir filas de resumen, separadores y registros ajenos. En el resumen (referencias observadas B119:C121 y G119:G121), ampliar de forma coherente los rangos de importe, tipo y confirmación hasta el último movimiento del corte. Inspeccionar también otros agregados del mismo resumen y corregir solo los que tengan el mismo defecto. Conservar criterios y fórmulas de totales derivados (B122, C122, G122) si ya son correctos. No fijar manualmente importes ni conteos.
+
+Pruebas del corte: 72 facturaciones / USD 4.211; 11 ventas / USD 965; 27 reconexiones / USD 1.018; total 110 / USD 6.194; 110 CONFIRMADO JM. Comparar contra recuento y suma independientes de las filas de origen; si los datos vivos discrepan del diagnóstico, no forzar estos totales. Registrar diferencia, fórmulas previas/nuevas y relectura.
+
+### 7.3 MT-02 / MT-03 — pilotos de cartera
+
+Diagnóstico: referencias de fila de Base incrustadas en AB quedaron obsoletas de forma no uniforme; algunos filtros cortan el 20/11 y otras fórmulas consultan PayPal aunque el evento sea Zelle. Las dependencias de AB/W/AC:AG pueden dejar Q:R en fechas de respaldo. La proyección V de Zelle desde fecha de ingreso no es una fuente válida del próximo ciclo por defecto.
+
+- Primero pilotos con vínculo desfasado (Z33 y Z63); después los dos movimientos con fechas reflejadas (Z97 y Z84). Resolver los localizadores actuales, no usar los números de fila como claves. Identificar por evento estable + beneficiario + período; verificar unicidad, cuenta, moneda, monto, tarifa, meses, ancla y aplicación previa. `CONFIRMADO JM` basta como confirmación operativa.
+- Inspeccionar fórmulas y dependencias reales (AB, W, AC:AG, Q:R y auxiliares necesarios de la misma fila). Sustituir referencias rígidas a filas y canal incorrecto por enlace verificable al evento Zelle y a la cuenta identificada; conservar las condiciones legítimas de validación y unicidad. Sustituir un corte arbitrario solo cuando contradiga el período comprobado del evento. No relajar discrepancias de tarifa, identidad o ciclo. No usar fórmulas de búsqueda por primer resultado, filas fijas como identidad ni aplicar desplazamientos aritméticos globales.
+- Q refleja fecha real; R refleja el próximo vencimiento acreditado del mismo evento o cálculo conforme RF-CICLO-001 v1.1 a partir de ancla anterior y contractual_day. No sumar meses a fecha ya acreditada ni copiar la proyección V de Zelle si usa fecha de ingreso. Para los dos movimientos con fechas reflejadas, mantener Q:R sin cambio de valor; no sobreescribir entradas con fórmulas sin necesidad. W y auxiliares deben reflejar el evento correcto, no forzar el texto CONFIRMADO JM a mano.
+- Antes de escribir: verificar fórmulas/protecciones, exclusión de otros escritores (incluido n8n), dependencias directas y transitivas; asegurar que los cambios no alteren valores de Base General u otras filas/hojas fuera del resumen y piloto autorizado. Preparar fórmulas exactas y resultados esperados en contexto privado y respaldar valores/fórmulas previas; probar en seco sin crear pestañas ni alterar estructura. Si no puede comprobarse aislamiento, detener ese piloto.
+- Ejecutar uno a la vez, con relectura de origen, destino y dependencias afectadas. Verificar W, AB, auxiliares financieros y Q:R, ausencia de error, paridad con el evento y conservación de fechas ya acreditadas. Si la validación falla, restaurar solo las celdas intervenidas desde su respaldo si no hubo cambios concurrentes; si no se puede restaurar con seguridad, detener y reportar. Repetir la evaluación sin nueva escritura (NO_OP). No copiar las fórmulas a otras filas ni declarar paridad global por un único destino.
+
+### 7.4 Evidencia y checkpoint
+
+Entregar resumen antes/después, lista privada de celdas/fórmulas modificadas y verificación individual de los cuatro pilotos (enlace, confirmación, fecha real, fecha contractual, ausencia de duplicado, replay y dependencias). Distinguir reparación estructural de aplicación de fechas y de conciliación completa. Mostrar los dos candidatos de fin de mes en preview con día original corroborado y meses autorizados; si el día original no está probado, mantener revisión. No aplicar sus fechas todavía.
+
+Conservar las excepciones restantes clasificadas y el último punto de continuidad. No publicar nombres, identificadores de servicio/transacción, comprobantes ni datos privados en GitHub. Esta sección registra una orden y un procedimiento; no certifica su ejecución. Siguiente gate: Dirección revisa evidencia de resumen y cuatro pilotos antes de autorizar extensión a otros casos.
