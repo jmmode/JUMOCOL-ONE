@@ -1,6 +1,6 @@
 ---
 document_id: JC-ONE-TEC-ESP-TIVIPLAY-20261210-001
-version: "0.3"
+version: "0.4"
 date: "2026-12-10"
 status: "APROBADO · DIRECCIÓN GENERAL"
 approval_date: "2026-12-10"
@@ -14,7 +14,7 @@ execution_mode: read_only
 
 # TiviPlay Latino | Contrato de integración de pagos, cartera y servicio
 
-**Propósito.** Darle a un agente un punto de entrada para recuperar las reglas existentes y contrastarlas con Google Sheets, la intranet y n8n antes de automatizar. Esta especificación no reemplaza S0 ni RF-CICLO-001, no constituye autorización general de escrituras y no certifica un despliegue. La sección 7 registra la excepción operativa aprobada por Dirección el 10/12. Corte de revisión: noche del 9 de diciembre de 2026, hora de Bogotá.
+**Propósito.** Darle a un agente un punto de entrada para recuperar las reglas existentes y contrastarlas con Google Sheets, la intranet y n8n antes de automatizar. Esta especificación no reemplaza S0 ni RF-CICLO-001, no constituye autorización general de escrituras y no certifica un despliegue. Las secciones 7 y 8 registran las excepciones operativas delimitadas aprobadas por Dirección el 10/12. Corte de revisión: noche del 9 de diciembre de 2026, hora de Bogotá.
 
 **Cómo leer la evidencia:** **Norma** = decisión respaldada por S0, RF-CICLO-001 o D-SRV-001; **observado** = pestaña, encabezado o fórmula revisados en el libro vivo; **piloto reportado** = evidencia recuperada del historial de trabajo, no ejecución de esta revisión; **propuesta** = control para validar, no comportamiento vigente.
 
@@ -196,7 +196,7 @@ Diagnóstico: referencias de fila de Base incrustadas en AB quedaron obsoletas d
 - Primero pilotos con vínculo desfasado (Z33 y Z63); después los dos movimientos con fechas reflejadas (Z97 y Z84). Resolver los localizadores actuales, no usar los números de fila como claves. Identificar por evento estable + beneficiario + período; verificar unicidad, cuenta, moneda, monto, tarifa, meses, ancla y aplicación previa. `CONFIRMADO JM` basta como confirmación operativa.
 - Inspeccionar fórmulas y dependencias reales (AB, W, AC:AG, Q:R y auxiliares necesarios de la misma fila). Sustituir referencias rígidas a filas y canal incorrecto por enlace verificable al evento Zelle y a la cuenta identificada; conservar las condiciones legítimas de validación y unicidad. Sustituir un corte arbitrario solo cuando contradiga el período comprobado del evento. No relajar discrepancias de tarifa, identidad o ciclo. No usar fórmulas de búsqueda por primer resultado, filas fijas como identidad ni aplicar desplazamientos aritméticos globales.
 - Q refleja fecha real; R refleja el próximo vencimiento acreditado del mismo evento o cálculo conforme RF-CICLO-001 v1.1 a partir de ancla anterior y contractual_day. No sumar meses a fecha ya acreditada ni copiar la proyección V de Zelle si usa fecha de ingreso. Para los dos movimientos con fechas reflejadas, mantener Q:R sin cambio de valor; no sobreescribir entradas con fórmulas sin necesidad. W y auxiliares deben reflejar el evento correcto, no forzar el texto CONFIRMADO JM a mano.
-- Antes de escribir: verificar fórmulas/protecciones, exclusión de otros escritores (incluido n8n), dependencias directas y transitivas; asegurar que los cambios no alteren valores de Base General u otras filas/hojas fuera del resumen y piloto autorizado. Preparar fórmulas exactas y resultados esperados en contexto privado y respaldar valores/fórmulas previas; probar en seco sin crear pestañas ni alterar estructura. Si no puede comprobarse aislamiento, detener ese piloto.
+- Antes de escribir: verificar fórmulas/protecciones, exclusión de otros escritores (incluido n8n), dependencias directas y transitivas; asegurar que los cambios no alteren valores de Base General ni registros ajenos. Única excepción para los pilotos Z33 y Z63: recálculo automático legítimo de subtotales por estado de la cartera mensual, bajo los controles de §8; no autoriza escrituras directas en dichos subtotales. Preparar fórmulas exactas y resultados esperados en contexto privado y respaldar valores/fórmulas previas; probar en seco sin crear pestañas ni alterar estructura. Si no puede comprobarse aislamiento, detener ese piloto.
 - Ejecutar uno a la vez, con relectura de origen, destino y dependencias afectadas. Verificar W, AB, auxiliares financieros y Q:R, ausencia de error, paridad con el evento y conservación de fechas ya acreditadas. Si la validación falla, restaurar solo las celdas intervenidas desde su respaldo si no hubo cambios concurrentes; si no se puede restaurar con seguridad, detener y reportar. Repetir la evaluación sin nueva escritura (NO_OP). No copiar las fórmulas a otras filas ni declarar paridad global por un único destino.
 
 ### 7.4 Evidencia y checkpoint
@@ -204,3 +204,36 @@ Diagnóstico: referencias de fila de Base incrustadas en AB quedaron obsoletas d
 Entregar resumen antes/después, lista privada de celdas/fórmulas modificadas y verificación individual de los cuatro pilotos (enlace, confirmación, fecha real, fecha contractual, ausencia de duplicado, replay y dependencias). Distinguir reparación estructural de aplicación de fechas y de conciliación completa. Mostrar los dos candidatos de fin de mes en preview con día original corroborado y meses autorizados; si el día original no está probado, mantener revisión. No aplicar sus fechas todavía.
 
 Conservar las excepciones restantes clasificadas y el último punto de continuidad. No publicar nombres, identificadores de servicio/transacción, comprobantes ni datos privados en GitHub. Esta sección registra una orden y un procedimiento; no certifica su ejecución. Siguiente gate: Dirección revisa evidencia de resumen y cuatro pilotos antes de autorizar extensión a otros casos.
+
+## 8. Recálculo automático legítimo y finalización de pilotos Z33/Z63 — revisión 0.4
+
+**Decisión aprobada por Dirección General · 2026-12-10.** Esta sección precisa §7.3 sin ampliar la autorización de escritura directa a otras filas o destinos. Mantiene vigentes S0, RF-CICLO-001 v1.1 y los demás controles de §§6–7.
+
+### 8.1 Checkpoint reportado (no verificación independiente del libro)
+
+- MT-01: resumen Zelle ya abarcaba el corte completo; 110 confirmaciones y USD 6.194 verificados según el informe; cero escrituras en esta microtarea.
+- Dos de cuatro pilotos reparados, 18 fórmulas nuevas en cartera. Z84: reparación y paridad reportadas. Z97: reparación de enlace y conservación de fechas en cartera; discrepancia de próximo cobro con Base pendiente. No reabrir ninguno en esta orden.
+- Z33: dos fórmulas probadas y restauradas; el vínculo devolvía fechas acreditadas, pero recalculaba cuatro celdas de resumen fuera del alcance anterior. Z63: retenido en preview por la misma dependencia. No se consideran reparados.
+- Los dos casos de fin de mes permanecen en solo lectura: uno con día original ambiguo y otro con evidencia histórica del día 31 pero discrepancia con Base. No intervenirlos ni modificar RF-CICLO-001.
+
+### 8.2 Distinción de efectos y alcance
+
+**Escritura directa:** cambio de contenido ingresado (fórmula, valor, estructura o protección). Permitida exclusivamente para las fórmulas financieras mínimas de las dos filas de cartera inequívocamente vinculadas a Z33 y Z63 (localizadores históricos 27 y 44). No se autoriza cambiar fórmulas/valores ingresados en los subtotales, en otras filas, ni en ninguna otra hoja. No crear filas, columnas o pestañas.
+
+**Recálculo automático legítimo:** cambio de valor calculado de una fórmula existente e intacta como consecuencia causal y verificable de una corrección financiera autorizada. Para esta orden se permite únicamente el recálculo de los indicadores derivados del ciclo/estado en la fila piloto y los subtotales por estado de PAGOS NOVIEMBRE 2026 que dependan de esos pilotos. Es esperable redistribución entre Vencido y Al día si corresponde a la clasificación vigente; no forzar estados ni alterar criterios. No equivale a escritura directa ni a autorización para reparar agregados.
+
+**Efectos excluidos:** cambios en fórmulas de agregación, universo de cartera, datos de otros clientes, fechas técnicas, identidad, tarifa, plan, origen de pagos, Base General (incluidos valores calculados como efecto de la intervención), PayPal, Transferencias, diciembre, controles, paneles, catálogos e intranet/n8n. Mantener la exclusión de escritores concurrentes. Si se detecta otra dependencia afectada fuera del alcance, detener o revertir el piloto de manera segura y reportar. No desactivar recálculo ni cambiar ajustes del libro para obtener aceptación.
+
+### 8.3 Protocolo de ejecución y aceptación
+
+1. Reutilizar el acta anterior. No repetir Discovery ni modificar el resumen de Zelle ya verificado. Releer origen, destino y Base en modo de lectura; verificar evento estable, beneficiario único, período, CONFIRMADO JM, importe/moneda, plan, meses y ancla. Resolver localizadores actuales. Para Z33 recuperar las fechas acreditadas de la prueba anterior y corroborarlas con fuente e historial; para Z63 confirmar las fechas acreditadas de Base. No usar una fecha de próximo pago ya extendida como nueva ancla.
+2. Antes de cada piloto, guardar evidencia privada de las fórmulas/valores originales, estado y subtotales afectados, fórmulas de agregación, conteo de universo y totales generales invariantes (por moneda cuando corresponda). Identificar las cuatro celdas de resumen reportadas u otras dependencias estrictamente pertinentes; demostrar su causalidad, calcular deltas esperados a partir de la contribución real del piloto y de las reglas de clasificación vigentes. No suponer que todos los indicadores deben conservar su valor: los indicadores de estado sí pueden variar; el universo y los totales generales que representan el mismo universo deben conservarse. Si un total de definición variable cambia, no tratarlo como invariante ni autorizarlo por defecto: explicar semántica y escalar si excede subtotales por estado.
+3. Verificar ausencia de otros escritores, protecciones y dependencias directas/transitivas; comprobar que Base General no cambiará ni por escritura ni por dependencia. Si no puede demostrarse el aislamiento exigido con los medios disponibles, dejar en preview. Preparar fórmulas exactas conforme §7.3 y RF-CICLO-001; evitar referencias rígidas, primer resultado ambiguo y cálculo desde fecha de ingreso. La confirmación debe proceder del evento, no de un valor manual. Si hay discrepancia con las fechas acreditadas o falta evidencia, no forzar la reparación.
+4. Ejecutar Z33 primero. Releer origen, destino, indicadores dependientes, totales y Base. Aceptar únicamente si W/AB/auxiliares/Q:R son coherentes con el mismo evento, el estado deriva correctamente, las fórmulas agregadas no cambiaron, las variaciones son exclusivamente las previstas, el universo y totales invariantes se conservan, los demás registros y Base permanecen intactos y el replay es NO_OP. Si falla, restaurar exclusivamente las celdas directamente intervenidas desde el respaldo, sin tocar subtotales; verificar la restauración y ausencia de efectos residuales. Si no es seguro restaurar, detener e informar. No avanzar al segundo piloto si la integridad del primero queda sin verificar.
+5. Ejecutar Z63 con la misma metodología y una nueva línea base después de cerrar Z33. No extender a otros casos, incluso si la reparación funciona. Verificar Z84 y Z97 solo en lectura, preservando las 18 fórmulas reportadas; mantener la discrepancia de Z97 explícita.
+
+### 8.4 Entregable y siguiente gate
+
+Informar por piloto: localizador actual, estado/fecha anterior y posterior, fórmulas escritas, resultado por destino, confirmación, prueba de idempotencia, indicadores recalculados (celda, fórmula intacta, valor antes/después, delta previsto y real), universo/totales invariantes, evidencia de no cambios en Base General y otros registros, y resultado de cualquier rollback. Separar cantidad de escrituras directas de cantidad de celdas recalculadas; no contar estas últimas como ediciones. Identificar limitaciones de cobertura de la verificación. Mantener resultados e identificadores privados fuera de GitHub.
+
+El resumen Zelle y los dos pilotos ya reparados quedan cerrados a nuevas escrituras en esta orden. Solo cuando Z33 y Z63 estén comprobados, presentar el resultado de los cuatro pilotos a Dirección para decidir el escalamiento. No habilita n8n ni aplicación masiva. La publicación de esta revisión documenta la decisión, no prueba ejecución.
